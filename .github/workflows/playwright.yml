@@ -88,10 +88,52 @@ jobs:
           name: allure-report-${{ matrix.environment }}
           path: allure-report/${{ matrix.environment }}/
           retention-days: 30
+      - name: Upload Allure Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-${{ matrix.environment }}
+          path: allure-results/${{ matrix.environment }}/
+          retention-days: 30
       - name: Upload Playwright Report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report-${{ matrix.environment }}
           path: playwright-report/${{ matrix.environment }}/
+          retention-days: 30
+
+  combined-allure:
+    needs: [configure-matrix, automation]
+    if: >-
+      always() &&
+      needs.automation.result != 'skipped' &&
+      (github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.environment == 'both'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'npm'
+      - run: npm ci
+      - name: Download QA Allure Results
+        uses: actions/download-artifact@v4
+        with:
+          name: allure-results-qa
+          path: allure-results/qa
+      - name: Download PROD Allure Results
+        uses: actions/download-artifact@v4
+        with:
+          name: allure-results-prod
+          path: allure-results/prod
+      - name: Generate Combined Allure Report
+        run: npm run report:allure:both
+      - name: Upload Combined Allure Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report-both
+          path: allure-report/both/
           retention-days: 30

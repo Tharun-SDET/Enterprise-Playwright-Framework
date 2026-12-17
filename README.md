@@ -116,46 +116,37 @@ Each test run creates reports under environment-specific folders:
 | Playwright blob data | `blob-report/qa`                      | `blob-report/prod`                      |
 | Test summary         | `playwright-report/summaries/qa.json` | `playwright-report/summaries/prod.json` |
 
-Open or generate an individual Playwright HTML report:
+After a test run, open an individual Playwright HTML report:
 
 ```powershell
 npm run report:html:qa
 npm run report:html:prod
 ```
 
-After both environments have run, create and open the combined Playwright report:
+After both environments have run, open the combined Playwright report with one command:
 
 ```powershell
-npm run report:html:both
 npm run report:html:both:open
 ```
 
-`report:html:both:open` also runs the merge command, so it can be used by itself after both runs
-have completed.
-
-Generate individual Allure reports:
-
-```powershell
-npm run report:allure:qa
-npm run report:allure:prod
-```
-
-Serve the individual environments' Allure results locally:
+To view Allure results locally, serve an environment's results:
 
 ```powershell
 npm run allure:serve:qa
 npm run allure:serve:prod
-```
-
-After both environments have run, create a combined Allure report or serve the merged results:
-
-```powershell
-npm run report:allure:both
 npm run allure:serve:both
 ```
 
-`allure:serve:*` commands start a local server for the selected environment's results. Report
-generation and merging require the corresponding test results to exist first.
+`allure:serve:both` serves a combined QA and PROD report. Alternatively, generate a static combined
+report under `allure-report/both` and open it:
+
+```powershell
+npm run report:allure:both
+npx allure open allure-report/both
+```
+
+All report commands require the corresponding test results to exist first. The `serve` and `open`
+commands start a local server and open the report in a browser.
 
 Reports, result files, and downloaded test files are generated artifacts and are excluded from
 Git by `.gitignore`.
@@ -211,6 +202,28 @@ The workflow in `.github/workflows/playwright.yml`:
 - Runs QA tests on pull requests. The scheduled job runs QA and PROD; manual runs allow QA, PROD,
   or both.
 - Generates and uploads Playwright HTML and Allure reports as workflow artifacts.
+- When both environments run, also generates and uploads a combined Allure report as the
+  `allure-report-both` artifact.
+
+To view CI reports:
+
+1. Open the workflow run in the repository's **Actions** tab.
+2. Download and extract the report artifact:
+   - Playwright HTML: `playwright-report-qa` or `playwright-report-prod`
+   - Allure: `allure-report-qa` or `allure-report-prod`
+   - Combined Allure: `allure-report-both`
+3. From the project root, serve the extracted report in a browser, substituting the folder where
+   you extracted the artifact:
+
+```powershell
+npx playwright show-report "C:\path\to\extracted\playwright-report-qa"
+npx allure open "C:\path\to\extracted\allure-report-both"
+```
+
+Run the Playwright command for a Playwright artifact, or the Allure command for an Allure
+artifact. These commands start a local server; the reports are not hosted as public web pages by
+the workflow. The combined Allure artifact is available for scheduled runs and manual runs
+targeting both environments. Pull requests upload the QA reports only.
 
 Configure these GitHub Actions repository secrets for actual test runs:
 
